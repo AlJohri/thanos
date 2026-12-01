@@ -53,6 +53,9 @@ const (
 
 type ErrorType string
 
+// statusClientClosedRequest is the non-standard status code for a request that the client closed before the response.
+const statusClientClosedRequest = 499
+
 const (
 	ErrorNone     ErrorType = ""
 	ErrorTimeout  ErrorType = "timeout"
@@ -303,7 +306,9 @@ func RespondError(w http.ResponseWriter, apiErr *ApiError, data any, logger log.
 		code = http.StatusBadRequest
 	case ErrorExec:
 		code = 422
-	case ErrorCanceled, ErrorTimeout:
+	case ErrorCanceled:
+		code = statusClientClosedRequest
+	case ErrorTimeout:
 		code = http.StatusServiceUnavailable
 	case ErrorInternal:
 		code = http.StatusInternalServerError

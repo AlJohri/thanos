@@ -44,6 +44,7 @@ We use *breaking :warning:* to mark changes that are not backward compatible (re
 
 ### Changed
 
+- [#XXXX](https://github.com/thanos-io/thanos/pull/XXXX): Query: Return HTTP 499 instead of 503 when a query is canceled, so canceled queries no longer count as server errors in `http_requests_total`. Timeouts still return 503.
 - [#9156](https://github.com/thanos-io/thanos/pull/9156): Store: Reduce index-header memory by keeping the shortest separating prefix of each sampled postings offset value instead of a copy of the full value.
 - [#6099](https://github.com/thanos-io/thanos/issues/6099): Tracing: drop the noisiest INTERNAL spans (`proxy.series`, `proxy.label_names`, `proxy.label_values`, `bucket_store_block_series`, `send_rules_response`, `send_rule_group_response`) so distributed traces stay usable; gRPC CLIENT/SERVER spans remain.
 - [#8907](https://github.com/thanos-io/thanos/pull/8907): UI: Migrate the React app (`pkg/ui/react-app`) from npm to pnpm; contributors now need pnpm 11+ instead of npm to build the Web UI.

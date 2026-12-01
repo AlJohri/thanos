@@ -108,41 +108,51 @@ func TestRespondSuccess(t *testing.T) {
 }
 
 func TestRespondError(t *testing.T) {
-	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		RespondError(w, &ApiError{ErrorTimeout, errors.New("message")}, "test", log.NewNopLogger())
-	}))
-	defer s.Close()
+	for _, tc := range []struct {
+		typ  ErrorType
+		code int
+	}{
+		{typ: ErrorTimeout, code: http.StatusServiceUnavailable},
+		{typ: ErrorCanceled, code: statusClientClosedRequest},
+	} {
+		t.Run(string(tc.typ), func(t *testing.T) {
+			s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				RespondError(w, &ApiError{tc.typ, errors.New("message")}, "test", log.NewNopLogger())
+			}))
+			defer s.Close()
 
-	resp, err := http.Get(s.URL)
-	if err != nil {
-		t.Fatalf("Error on test request: %s", err)
-	}
-	body, err := io.ReadAll(resp.Body)
-	defer func() { testutil.Ok(t, resp.Body.Close()) }()
-	if err != nil {
-		t.Fatalf("Error reading response body: %s", err)
-	}
+			resp, err := http.Get(s.URL)
+			if err != nil {
+				t.Fatalf("Error on test request: %s", err)
+			}
+			body, err := io.ReadAll(resp.Body)
+			defer func() { testutil.Ok(t, resp.Body.Close()) }()
+			if err != nil {
+				t.Fatalf("Error reading response body: %s", err)
+			}
 
-	if want, have := http.StatusServiceUnavailable, resp.StatusCode; want != have {
-		t.Fatalf("Return code %d expected in error response but got %d", want, have)
-	}
-	if h := resp.Header.Get("Content-Type"); h != "application/json" {
-		t.Fatalf("Expected Content-Type %q but got %q", "application/json", h)
-	}
+			if want, have := tc.code, resp.StatusCode; want != have {
+				t.Fatalf("Return code %d expected in error response but got %d", want, have)
+			}
+			if h := resp.Header.Get("Content-Type"); h != "application/json" {
+				t.Fatalf("Expected Content-Type %q but got %q", "application/json", h)
+			}
 
-	var res response
-	if err = json.Unmarshal([]byte(body), &res); err != nil {
-		t.Fatalf("Error unmarshaling JSON body: %s", err)
-	}
+			var res response
+			if err = json.Unmarshal([]byte(body), &res); err != nil {
+				t.Fatalf("Error unmarshaling JSON body: %s", err)
+			}
 
-	exp := &response{
-		Status:    StatusError,
-		Data:      "test",
-		ErrorType: ErrorTimeout,
-		Error:     "message",
-	}
-	if !reflect.DeepEqual(&res, exp) {
-		t.Fatalf("Expected response \n%v\n but got \n%v\n", res, exp)
+			exp := &response{
+				Status:    StatusError,
+				Data:      "test",
+				ErrorType: tc.typ,
+				Error:     "message",
+			}
+			if !reflect.DeepEqual(&res, exp) {
+				t.Fatalf("Expected response \n%v\n but got \n%v\n", res, exp)
+			}
+		})
 	}
 }
 
